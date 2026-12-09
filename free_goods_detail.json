@@ -1,7 +1,18 @@
 {
-  "total_count": 0,
+  "total_count": 1,
   "free_games": [],
-  "discounted_games": [],
+  "discounted_games": [
+    [
+      "Call of Juarez: Gunslinger",
+      "https://store.steampowered.com/app/204450/Call_of_Juarez_Gunslinger/",
+      "https://cdn.cloudflare.steamstatic.com/steam/apps/204450/header.jpg",
+      "https://cdn.cloudflare.steamstatic.com/steam/apps/204450/capsule_616x353.jpg",
+      "$14.99",
+      "Free",
+      "100%",
+      "2026-12-11T18:00:00Z"
+    ]
+  ],
   "status": "ok",
-  "update_time": "2026-12-09T11:15:36Z"
+  "update_time": "2026-12-09T19:40:42Z"
 }
