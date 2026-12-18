@@ -1,7 +1,18 @@
 {
-  "total_count": 0,
+  "total_count": 1,
   "free_games": [],
-  "discounted_games": [],
+  "discounted_games": [
+    [
+      "Vampire Party",
+      "https://store.steampowered.com/app/5711280/Vampire_Party/",
+      "https://cdn.cloudflare.steamstatic.com/steam/apps/5711280/header.jpg",
+      "https://cdn.cloudflare.steamstatic.com/steam/apps/5711280/capsule_616x353.jpg",
+      "$1.99",
+      "Free",
+      "100%",
+      "2026-12-20T16:00:00Z"
+    ]
+  ],
   "status": "ok",
-  "update_time": "2026-12-18T15:49:33Z"
+  "update_time": "2026-12-18T20:36:55Z"
 }
