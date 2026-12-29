@@ -96,6 +96,7 @@ def normalize_game(raw: Any, store: str) -> dict[str, Any] | None:
     return {
         "id": f"{store}-{identifier}",
         "store": store,
+        **({"base_game": raw[8]} if store == "steam" and len(raw) > 8 and isinstance(raw[8], str) else {}),
         "title": title,
         "url": store_url,
         "image": image,

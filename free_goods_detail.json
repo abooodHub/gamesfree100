@@ -1,7 +1,30 @@
 {
-  "total_count": 0,
+  "total_count": 2,
   "free_games": [],
-  "discounted_games": [],
+  "discounted_games": [
+    [
+      "The Holiday Express",
+      "https://store.steampowered.com/app/222621/The_Holiday_Express/",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/222621/header.jpg?t=1796406978",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/222621/capsule_231x87.jpg?t=1796406978",
+      "$6.99",
+      "Free",
+      "100%",
+      "2027-01-04T18:00:00Z",
+      "Train Simulator Classic"
+    ],
+    [
+      "Train Sim World® 7: Metrolink Holiday Train Pack",
+      "https://store.steampowered.com/app/4680240/Train_Sim_World_7_Metrolink_Holiday_Train_Pack/",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4680240/e932b5f635618128a67cc28aeb85d054eadf0ed4/header.jpg?t=1797532564",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4680240/d6c59494bea4abd45524321592fa57d750568a9f/capsule_231x87.jpg?t=1797532564",
+      "$5.99",
+      "Free",
+      "100%",
+      "2027-01-04T18:00:00Z",
+      "Train Sim World® 7"
+    ]
+  ],
   "status": "ok",
-  "update_time": "2026-12-29T09:48:07Z"
+  "update_time": "2026-12-29T09:56:22Z"
 }

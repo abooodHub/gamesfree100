@@ -123,7 +123,7 @@ def fetch_search_page(start: int) -> tuple[list[Tag], int]:
     params = {
         "specials": 1,
         "maxprice": "free",
-        "category1": 998,
+        "category1": "998,21",  # games and DLC
         "sort_by": "Price_ASC",
         "start": start,
         "count": SEARCH_PAGE_SIZE,
@@ -276,21 +276,21 @@ def _ensure_utc(value: datetime.datetime | None) -> datetime.datetime:
 def parse_giveaway_end(notices: list[str], now: datetime.datetime | None = None) -> str | None:
     """Parse Steam's English free-to-keep deadline as UTC.
 
-    ``fetch_storefront`` pins Steam's display timezone to UTC. Steam omits the
+    ``fetch_storefront`` pins Steam's display timezone to UTC. Steam sometimes omits the
     year in this label. December offers can end in January of the next year.
     """
     current = _ensure_utc(now)
     for notice_text in notices:
         month_first = re.search(
             r"free to keep.+?before\s+(?P<month>[a-z]{3,9})\s+"
-            r"(?P<day>\d{1,2})\s*@\s*(?P<hour>\d{1,2}):"
+            r"(?P<day>\d{1,2})(?:,\s*(?P<year>\d{4}))?\s*@\s*(?P<hour>\d{1,2}):"
             r"(?P<minute>\d{2})\s*(?P<meridiem>am|pm)",
             notice_text,
             flags=re.IGNORECASE,
         )
         day_first = re.search(
             r"free to keep.+?before\s+(?P<day>\d{1,2})\s+"
-            r"(?P<month>[a-z]{3,9})\s*@\s*(?P<hour>\d{1,2}):"
+            r"(?P<month>[a-z]{3,9})(?:,?\s+(?P<year>\d{4}))?\s*@\s*(?P<hour>\d{1,2}):"
             r"(?P<minute>\d{2})\s*(?P<meridiem>am|pm)",
             notice_text,
             flags=re.IGNORECASE,
@@ -308,11 +308,11 @@ def parse_giveaway_end(notices: list[str], now: datetime.datetime | None = None)
             meridiem = match.group("meridiem").casefold()
             hour = hour % 12 + (12 if meridiem == "pm" else 0)
             end = datetime.datetime(
-                current.year, month, day, hour, minute, tzinfo=datetime.timezone.utc
+                int(match.group("year") or current.year), month, day, hour, minute, tzinfo=datetime.timezone.utc
             )
-            if current.month == 12 and month == 1:
+            if not match.group("year") and current.month == 12 and month == 1:
                 end = end.replace(year=current.year + 1)
-            if current.month == 1 and month == 12:
+            if not match.group("year") and current.month == 1 and month == 12:
                 end = end.replace(year=current.year - 1)
             return end.isoformat(timespec="seconds").replace("+00:00", "Z")
         except ValueError:
@@ -320,12 +320,23 @@ def parse_giveaway_end(notices: list[str], now: datetime.datetime | None = None)
     return None
 
 
-def inspect_discount(appid: str, now: datetime.datetime | None = None) -> tuple[str, str | None]:
-    """Check a Steam app and get its deadline from the same storefront response."""
+def inspect_discount(appid: str, now: datetime.datetime | None = None) -> tuple[str, str | None, dict[str, str] | None]:
+    """Return status, deadline and store metadata."""
     data = fetch_app_details(appid)
-    if data and data.get("type") and data["type"] != "game":
-        return EXPIRED, None
-    price = data.get("price_overview") if data else None
+    if not data or not data.get("type"):
+        return UNKNOWN, None, None
+    base_game = None
+    if data["type"] == "dlc":
+        parent = data.get("fullgame")
+        name = parent.get("name") if isinstance(parent, dict) else None
+        base_game = name.strip() if isinstance(name, str) else ""
+        if not base_game:
+            return UNKNOWN, None, None
+    elif data["type"] != "game":
+        return EXPIRED, None, None
+    metadata = {"base_game": base_game or "", "image": data.get("header_image") or "",
+                "fallback": data.get("capsule_image") or ""}
+    price = data.get("price_overview")
     api_active = (
         isinstance(price, dict)
         and price.get("discount_percent") == 100
@@ -333,21 +344,20 @@ def inspect_discount(appid: str, now: datetime.datetime | None = None) -> tuple[
     )
     storefront = fetch_storefront(appid)
     if storefront is None:
-        return (ACTIVE if api_active else UNKNOWN), None
+        return (ACTIVE if api_active else UNKNOWN), None, metadata
 
     notices = giveaway_notices(storefront)
     if notices:
         current = _ensure_utc(now)
         end = parse_giveaway_end(notices, current)
         if end and datetime.datetime.fromisoformat(end) <= current:
-            return EXPIRED, None
-        return ACTIVE, end
+            return EXPIRED, None, None
+        return ACTIVE, end, metadata
     if api_active:
-        return ACTIVE, parse_discount_expiration(storefront)
-    if data and data.get("type") == "game":
-        if BeautifulSoup(storefront, "html.parser").select_one(".game_area_purchase_game"):
-            return EXPIRED, None
-    return UNKNOWN, None
+        return ACTIVE, parse_discount_expiration(storefront), metadata
+    if BeautifulSoup(storefront, "html.parser").select_one(".game_area_purchase_game"):
+        return EXPIRED, None, None
+    return UNKNOWN, None, None
 
 
 def parse_discount_expiration(html: str) -> str | None:
@@ -417,7 +427,7 @@ def collect(previous: list[Any]) -> tuple[list[list[Any]], bool]:
         complete = True
         with ThreadPoolExecutor(max_workers=4) as executor:
             results = executor.map(inspect_discount, ids_to_verify)
-            for appid, (status, end_at) in zip(ids_to_verify, results, strict=True):
+            for appid, (status, end_at, metadata) in zip(ids_to_verify, results, strict=True):
                 previous_game = previous_by_appid.get(appid)
                 if status == UNKNOWN:
                     complete = False
@@ -426,11 +436,15 @@ def collect(previous: list[Any]) -> tuple[list[list[Any]], bool]:
                         active.append(previous_game)
                 elif status == ACTIVE:
                     candidate = candidates.get(appid)
-                    if candidate:
-                        previous_end = previous_game[7] if previous_game and len(previous_game) > 7 else None
-                        active.append(candidate_to_row(candidate, end_at or previous_end))
-                    elif previous_game:
-                        active.append([*previous_game[:7], end_at] if end_at else previous_game)
+                    previous_end = previous_game[7] if previous_game and len(previous_game) > 7 else None
+                    deadline = end_at or previous_end
+                    row = candidate_to_row(candidate, deadline) if candidate else [*previous_game[:7], deadline]
+                    if metadata:
+                        row[2] = metadata["image"] or row[2]
+                        row[3] = metadata["fallback"] or row[3]
+                        if metadata["base_game"]:
+                            row.append(metadata["base_game"])
+                    active.append(row)
 
         return sorted(active, key=lambda game: (str(game[0]).casefold(), str(game[1]))), complete
 

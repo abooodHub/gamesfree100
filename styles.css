@@ -30,6 +30,9 @@ html,body{margin:0;padding:0;min-height:100vh;background:var(--bg);color:var(--t
 .discount-badge{position:absolute;top:12px;left:12px;background:var(--danger);color:#fff;padding:6px 10px;border-radius:12px;font-weight:800}
 html[dir="ltr"] .store-badge{right:auto;left:12px}
 html[dir="ltr"] .discount-badge{left:auto;right:12px}
+.dlc-heading{grid-column:1/-1;margin:12px 0 0;padding-top:18px;border-top:1px solid var(--muted);font-size:1.3rem}
+.dlc-requirement{margin:0 0 12px;padding:9px;text-align:center;background:color-mix(in srgb,var(--brand) 12%,transparent);border-radius:10px;overflow-wrap:anywhere}
+.dlc-requirement bdi{display:block;color:var(--brand);font-weight:700}
 .game-title{font-size:1.1rem;margin:0 0 8px;color:var(--text);letter-spacing:.2px;text-align:center;overflow-wrap:anywhere}
 .price-info{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-bottom:12px;padding:10px 12px;background:#121620;border-radius:12px;border:1px solid #22283a}
 .price-label{font-size:.85rem;color:var(--muted)}

@@ -9,6 +9,7 @@ let loading = false;
 let expiryTimer = null;
 let lastRenderedSignature = null;
 
+const tabs = ['all', 'steam', 'dlc', 'epic'];
 const themes = ['dark', 'light', 'ocean', 'violet'];
 const DATA_REFRESH_MS = 15 * 60 * 1000;
 const EXPIRY_CHECK_MS = 60 * 1000;
@@ -16,6 +17,7 @@ const EXPIRY_CHECK_MS = 60 * 1000;
 const storeNames = {
     ar: {
         pageTitle: '🎮 Games100 - ألعاب مجانية مؤقتاً بخصم 100% من Steam وEpic',
+        dlc: 'إضافات ستيم', requires: 'إضافة تتطلب اللعبة الأساسية', noDlc: 'لا توجد إضافات ستيم مجانية مؤقتًا حاليًا.',
         steam: 'ستيم', epic: 'إيبك', all: 'الكل',
         shop: 'رابط الحصول على العرض',
         shopFor: (title, store) => `احصل على ${title} من ${store}`,
@@ -34,6 +36,7 @@ const storeNames = {
     },
     en: {
         pageTitle: '🎮 Games100 - Temporary 100% Off Games on Steam & Epic',
+        dlc: 'Steam DLC', requires: 'DLC requires the base game', noDlc: 'No Steam DLC giveaways right now.',
         steam: 'Steam', epic: 'Epic', all: 'All',
         shop: 'Get this offer',
         shopFor: (title, store) => `Get ${title} from ${store}`,
@@ -68,7 +71,7 @@ function loadInitialState() {
     if (requestedLang === 'ar' || requestedLang === 'en') lang = requestedLang;
     else if (savedLang === 'ar' || savedLang === 'en') lang = savedLang;
 
-    if (requestedTab === 'steam' || requestedTab === 'epic' || requestedTab === 'all') tab = requestedTab;
+    if (tabs.includes(requestedTab)) tab = requestedTab;
 }
 
 function syncUrlState() {
@@ -141,6 +144,7 @@ function normalizePublicDeal(rawDeal) {
         originalPrice: String(rawDeal.original_price || ''),
         currentPrice: String(rawDeal.current_price || ''),
         endAt: endAt ? endAt.toISOString() : null,
+        baseGame: rawDeal.store === 'steam' ? String(rawDeal.base_game || '').trim() : '',
         store: rawDeal.store
     };
 }
@@ -249,9 +253,9 @@ function showLoading() {
 }
 
 function renderGames() {
-    const visibleGames = tab === 'all' ? allGames : allGames.filter(game => game.store === tab);
+    const visibleGames = tab === 'all' ? allGames : allGames.filter(game => (game.baseGame ? 'dlc' : game.store) === tab);
     if (!visibleGames.length) {
-        renderMessage(storeNames[lang].noGames);
+        renderMessage(tab === 'dlc' ? storeNames[lang].noDlc : storeNames[lang].noGames);
         return;
     }
     const signature = JSON.stringify([lang, tab, visibleGames]);
@@ -263,7 +267,13 @@ function renderGames() {
     const grid = document.getElementById('gamesGrid');
     grid.replaceChildren();
     const fragment = document.createDocumentFragment();
-    visibleGames.forEach((game, index) => fragment.appendChild(gameCard(game, index)));
+    const games = visibleGames.filter(game => !game.baseGame);
+    const addons = visibleGames.filter(game => game.baseGame);
+    games.forEach((game, index) => fragment.appendChild(gameCard(game, index)));
+    if (addons.length && tab === 'all') {
+        fragment.appendChild(createElement('h2', { className: 'dlc-heading', text: storeNames[lang].dlc }));
+    }
+    addons.forEach((game, index) => fragment.appendChild(gameCard(game, games.length + index)));
     grid.appendChild(fragment);
 }
 
@@ -373,6 +383,11 @@ function gameCard(game, index) {
     card.appendChild(createElement('div', { className: 'discount-badge', text: '-100%', attrs: { dir: 'ltr' } }));
     card.appendChild(createGameImage(game, index === 0));
     card.appendChild(createElement('h2', { className: 'game-title', text: game.title, attrs: { dir: 'auto' } }));
+    if (game.baseGame) {
+        const notice = createElement('p', { className: 'dlc-requirement', text: storeNames[lang].requires });
+        notice.appendChild(createElement('bdi', { text: game.baseGame }));
+        card.appendChild(notice);
+    }
     appendPriceInfo(card, game);
     appendEndDate(card, game);
 
@@ -402,7 +417,7 @@ function updateBar() {
 }
 
 function activateTab(nextTab, updateUrl = true) {
-    tab = ['all', 'steam', 'epic'].includes(nextTab) ? nextTab : 'all';
+    tab = tabs.includes(nextTab) ? nextTab : 'all';
     document.querySelectorAll('.tab').forEach(button => {
         const active = button.dataset.tab === tab;
         button.classList.toggle('active', active);

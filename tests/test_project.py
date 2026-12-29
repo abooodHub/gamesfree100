@@ -149,7 +149,7 @@ class FrontendStructureTests(unittest.TestCase):
 
     def test_tabs_are_normal_keyboard_accessible_buttons(self):
         tabs = self.soup.select("button.tab")
-        self.assertEqual(len(tabs), 3)
+        self.assertEqual(len(tabs), 4)
         self.assertTrue(all(tab.get("aria-pressed") in {"true", "false"} for tab in tabs))
         self.assertTrue(all(tab.get("tabindex") is None for tab in tabs))
 
@@ -258,22 +258,41 @@ class CollectorTests(unittest.TestCase):
         with patch.object(steam, "fetch_app_details", return_value=details), patch.object(
             steam, "fetch_storefront", return_value=giveaway_html
         ):
-            self.assertEqual(steam.inspect_discount("123", now), (steam.ACTIVE, "2026-09-21T23:59:00Z"))
-            self.assertEqual(steam.inspect_discount("123", now.replace(day=22)), (steam.EXPIRED, None))
+            self.assertEqual(steam.inspect_discount("123", now)[:2], (steam.ACTIVE, "2026-09-21T23:59:00Z"))
+            self.assertEqual(steam.inspect_discount("123", now.replace(day=22)), (steam.EXPIRED, None, None))
         with patch.object(steam, "fetch_app_details", return_value=details), patch.object(
             steam, "fetch_storefront", return_value='<div class="game_area_purchase_game">Free To Play</div>'
         ):
-            self.assertEqual(steam.inspect_discount("123"), (steam.EXPIRED, None))
+            self.assertEqual(steam.inspect_discount("123"), (steam.EXPIRED, None, None))
         with patch.object(steam, "fetch_app_details", return_value=details), patch.object(
             steam, "fetch_storefront", return_value="<html>Age verification</html>"
         ):
-            self.assertEqual(steam.inspect_discount("123"), (steam.UNKNOWN, None))
+            self.assertEqual(steam.inspect_discount("123"), (steam.UNKNOWN, None, None))
 
         active = {"type": "game", "is_free": False, "price_overview": {"discount_percent": 100, "final": 0}}
         with patch.object(steam, "fetch_app_details", return_value=active), patch.object(
             steam, "fetch_storefront", return_value=None
         ):
-            self.assertEqual(steam.inspect_discount("123"), (steam.ACTIVE, None))
+            self.assertEqual(steam.inspect_discount("123")[:2], (steam.ACTIVE, None))
+
+    def test_steam_dlc_requires_parent_and_preserves_metadata(self):
+        candidate = {"appid": "123", "title": "Pack", "url": "https://store.steampowered.com/app/123/"}
+        data = {"type": "dlc", "header_image": "https://example.com/header.jpg"}
+        with patch.object(steam, "fetch_app_details", return_value=data), patch.object(
+            steam, "fetch_search_page", return_value=([Mock()], 1)
+        ), patch.object(steam, "parse_search_row", return_value=candidate), patch.object(
+            steam, "fetch_storefront", return_value="<html></html>"
+        ), patch.object(
+            steam, "giveaway_notices", return_value=["Free to keep when you get it before Jan 4, 2099 @ 6:00pm."]
+        ):
+            self.assertEqual(steam.collect([]), ([], False))
+            data["fullgame"] = {"name": "Base Game"}
+            rows, complete = steam.collect([])
+            self.assertTrue(complete)
+            deal = build_public_feed.normalize_game(rows[0], "steam")
+            self.assertEqual(deal["base_game"], "Base Game")
+            self.assertEqual(deal["image"], data["header_image"])
+            self.assertEqual(deal["end_at"], "2099-01-04T18:00:00Z")
 
     def test_steam_empty_search_accepts_the_store_sentinel(self):
         with patch.object(steam, "make_session") as make_session:
@@ -290,10 +309,10 @@ class CollectorTests(unittest.TestCase):
         existing = steam.candidate_to_row(candidate, "2026-12-01T12:00:00Z")
         with patch.object(steam, "fetch_search_page", return_value=([Mock()], 1)), patch.object(
             steam, "parse_search_row", return_value=candidate
-        ), patch.object(steam, "inspect_discount", return_value=(steam.UNKNOWN, None)):
+        ), patch.object(steam, "inspect_discount", return_value=(steam.UNKNOWN, None, None)):
             self.assertEqual(steam.collect([existing]), ([existing], False))
         with patch.object(steam, "fetch_search_page", return_value=([], 0)), patch.object(
-            steam, "inspect_discount", return_value=(steam.ACTIVE, "2026-12-02T12:00:00Z")
+            steam, "inspect_discount", return_value=(steam.ACTIVE, "2026-12-02T12:00:00Z", None)
         ):
             games, complete = steam.collect([existing])
             self.assertTrue(complete)
@@ -448,7 +467,7 @@ class CollectorTests(unittest.TestCase):
             steam, "fetch_storefront", return_value=giveaway_html
         ):
             self.assertEqual(
-                steam.inspect_discount("123", datetime.datetime(2026, 9, 14, 12, 0)),
+                steam.inspect_discount("123", datetime.datetime(2026, 9, 14, 12, 0))[:2],
                 (steam.ACTIVE, "2026-09-21T23:59:00Z"),
             )
 
