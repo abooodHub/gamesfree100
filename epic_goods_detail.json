@@ -1,8 +1,19 @@
 {
-  "total_count": 0,
-  "free_games": [],
+  "total_count": 1,
+  "free_games": [
+    [
+      "Alien: Isolation",
+      "https://store.epicgames.com/en-US/p/alien-isolation",
+      "https://cdn1.epicgames.com/df37f065c3f14eadbf011177396e2966/offer/EGS_AlienIsolation_CreativeAssembly_S5-1920x1080-1cf3b9a86adcefeebf903451b1b3fb49.jpg",
+      "Alien: Isolation",
+      "",
+      "Free",
+      "خصم 100% - مجاني",
+      "2026-12-29T16:00:00Z"
+    ]
+  ],
   "discounted_games": [],
   "status": "ok",
-  "update_time": "2026-12-29T03:45:18Z",
+  "update_time": "2026-12-29T09:48:08Z",
   "source": "Epic Games Store"
 }

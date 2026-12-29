@@ -64,13 +64,28 @@ def parse_utc(value: Any) -> datetime.datetime | None:
     return parsed.astimezone(datetime.timezone.utc)
 
 
+def is_vault_game(game: dict[str, Any]) -> bool:
+    """Epic's revealed mystery games can have a placeholder zero list price."""
+    categories = {item.get("path") for item in game.get("categories") or []}
+    slug = game.get("productSlug")
+    return (
+        game.get("offerType") == "OTHERS"
+        and {"freegames/vaulted", "games"} <= categories
+        and isinstance(slug, str)
+        and slug != "free-games"
+        and bool(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", slug))
+    )
+
+
 def active_free_end(game: dict[str, Any], now: datetime.datetime | None = None) -> str | None:
     """Return the end timestamp for an active giveaway, never an upcoming offer."""
     now = now or utc_now()
     price = (game.get("price") or {}).get("totalPrice") or {}
     original = price.get("originalPrice")
     discount = price.get("discountPrice")
-    if type(original) is not int or original <= 0 or type(discount) is not int or discount != 0:
+    if type(original) is not int or original < 0 or type(discount) is not int or discount != 0:
+        return None
+    if original == 0 and not is_vault_game(game):
         return None
     promotions = (game.get("promotions") or {}).get("promotionalOffers") or []
     ends = []
@@ -123,7 +138,11 @@ def image_url(game: dict[str, Any]) -> str:
 def normalize_game(game: dict[str, Any], now: datetime.datetime | None = None) -> list[Any] | None:
     offer_type = game.get("offerType")
     categories = {category.get("path") for category in game.get("categories") or []}
-    if offer_type != "BASE_GAME" and not (offer_type == "BUNDLE" and "bundles/games" in categories):
+    if not (
+        offer_type == "BASE_GAME"
+        or (offer_type == "BUNDLE" and "bundles/games" in categories)
+        or is_vault_game(game)
+    ):
         return None
     end_at = active_free_end(game, now)
     if not end_at:
@@ -136,7 +155,7 @@ def normalize_game(game: dict[str, Any], now: datetime.datetime | None = None) -
     currency = str(price.get("currencyCode") or price.get("currency") or "USD")
     raw_decimals = (price.get("currencyInfo") or {}).get("decimals")
     decimals = raw_decimals if type(raw_decimals) is int and 0 <= raw_decimals <= 6 else 2
-    original = f"{price['originalPrice'] / 10**decimals:.{decimals}f} {currency}"
+    original = f"{price['originalPrice'] / 10**decimals:.{decimals}f} {currency}" if price["originalPrice"] else ""
     return [
         title,
         url,

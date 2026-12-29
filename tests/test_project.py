@@ -317,6 +317,27 @@ class CollectorTests(unittest.TestCase):
         game["price"]["totalPrice"]["originalPrice"] = 0
         self.assertIsNone(epic.active_free_end(game, now))
 
+    def test_epic_revealed_vault_game(self):
+        now = datetime.datetime(2026, 12, 29, 10, tzinfo=datetime.timezone.utc)
+        game = {
+            "offerType": "OTHERS", "title": "Alien: Isolation", "productSlug": "alien-isolation",
+            "categories": [{"path": "freegames/vaulted"}, {"path": "games"}],
+            "price": {"totalPrice": {"originalPrice": 0, "discountPrice": 0}},
+            "promotions": {"promotionalOffers": [{"promotionalOffers": [{
+                "startDate": "2026-12-28T16:00:00Z", "endDate": "2026-12-29T16:00:00Z",
+                "discountSetting": {"discountType": "PERCENTAGE", "discountPercentage": 0},
+            }]}]},
+        }
+        row = epic.normalize_game(game, now)
+        self.assertEqual(row[1], "https://store.epicgames.com/en-US/p/alien-isolation")
+        self.assertEqual(row[4], "")
+        self.assertIsNone(epic.normalize_game(game, now.replace(hour=16)))
+        self.assertIsNone(epic.normalize_game(game, now - datetime.timedelta(days=1)))
+        self.assertIsNone(epic.normalize_game(dict(game, productSlug=None), now))
+        self.assertIsNone(epic.normalize_game(dict(game, categories=[{"path": "games"}]), now))
+        game["price"]["totalPrice"]["discountPrice"] = 100
+        self.assertIsNone(epic.normalize_game(game, now))
+
     def test_epic_only_publishes_games_and_uses_valid_product_mapping(self):
         now = datetime.datetime(2026, 9, 13, 12, tzinfo=datetime.timezone.utc)
         game = {
