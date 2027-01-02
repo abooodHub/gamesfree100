@@ -1,6 +1,6 @@
 {
-  "last_attempt": "2027-01-01T19:59:02Z",
-  "last_update": "2027-01-01T19:59:02Z",
+  "last_attempt": "2027-01-02T01:16:09Z",
+  "last_update": "2027-01-02T01:16:09Z",
   "sources": {
     "steam": {
       "name": "steam",
@@ -9,7 +9,7 @@
       "free_count": 0,
       "discounted_count": 2,
       "status": "ok",
-      "last_success": "2027-01-01T19:59:02Z"
+      "last_success": "2027-01-02T01:16:08Z"
     },
     "epic": {
       "name": "epic",
@@ -18,7 +18,7 @@
       "free_count": 1,
       "discounted_count": 0,
       "status": "ok",
-      "last_success": "2027-01-01T19:59:02Z"
+      "last_success": "2027-01-02T01:16:09Z"
     }
   },
   "updated_files": 2,
